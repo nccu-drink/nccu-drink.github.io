@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>今天喝什麼？（串接版預覽）</title>
+<title>今天喝什麼？</title>
+<!-- 分享連結時（LINE、Messenger 等）的預覽：只顯示標題，不顯示網頁內文 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="今天喝什麼？">
+<meta property="og:title" content="今天喝什麼？">
+<meta property="og:description" content="&#8203;">
+<meta name="description" content="&#8203;">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Huninn&display=swap">
@@ -277,7 +283,6 @@ body.locked{overflow:hidden}
           <fieldset class="q"><legend>乳糖限制</legend><div class="chips" data-q="lactose"></div></fieldset>
           <fieldset class="q"><legend>甜度</legend><div class="chips" data-q="sugar_option"></div></fieldset>
           <fieldset class="q"><legend>冷熱</legend><div class="chips" data-q="temperature"></div></fieldset>
-          <fieldset class="q"><legend>橋內外</legend><div class="chips" data-q="bridge"></div></fieldset>
         </div></div>
       </section>
       <section class="sect" id="secYou">
@@ -290,12 +295,9 @@ body.locked{overflow:hidden}
       <section class="sect" id="secWalk">
         <button type="button" class="sect-h" aria-expanded="false" aria-controls="secWalkB"><span class="sect-t">要走多遠？</span><span class="sect-s" id="walkSum">走多遠都可以</span><i aria-hidden="true"></i></button>
         <div class="sect-b" id="secWalkB"><div>
-          <div class="mapbox"><div id="map" role="application" aria-label="店家地圖：拖曳小人可以改變出發位置"></div>
-            <div class="mapbtns"><button type="button" id="locBtn">📍 我的位置</button><button type="button" class="lmkBtn" data-lmk="0">🏫 從正門</button><button type="button" class="lmkBtn" data-lmk="1">🍟 從麥側</button></div>
-            <p class="maphint" id="mapHint">拖曳小人可以換出發點</p></div>
           <div class="range walkrange"><input type="range" id="walk" min="2" max="31" step="1" value="31" aria-label="最多走幾分鐘"><output id="walkOut" for="walk">不限</output></div>
           <p class="walknote" id="walkNote"></p>
-          <div class="transit" id="mapTransit" hidden></div>
+          <button type="button" class="tomap" id="toMap">🗺️ 在地圖上看店家、換出發點 ↓</button>
         </div></div>
       </section>
       <fieldset class="q"><legend><label for="budget">預算上限</label></legend>
@@ -375,6 +377,8 @@ body.locked{overflow:hidden}
 .pin.pe{transform:translate(-50%,-50%);flex-direction:row;cursor:pointer}
 .pin.pe i{order:var(--ord,-1);width:auto;height:auto;background:none;margin:0 3px;line-height:1;font-style:normal;font-weight:900;font-size:15px;color:#3b1d4a}
 .pin.pe b{background:#fffbe8;border-style:dashed}
+#mapSec{scroll-margin-top:72px}
+.tomap{font:inherit;font-weight:700;font-size:13.5px;background:#fff;color:#2b8fd6;border:2px solid #2b8fd6;border-radius:99px;padding:4px 14px;margin-top:8px;cursor:pointer}
 .walknote{margin:4px 0 0;font-size:14px;color:var(--mute)}
 .me{font-size:30px;line-height:1;transform:translate(-50%,-85%);cursor:grab;filter:drop-shadow(0 2px 0 #3b1d4a);touch-action:none;user-select:none}
 .leaflet-div-icon{background:none;border:0}
@@ -450,6 +454,15 @@ body.locked{overflow:hidden}
   <h2>其他也很適合你的</h2>
   <p class="sub" id="moreSub">依照你送出的條件，最多再推薦四杯。</p>
   <div class="ranks" id="ranks"></div>
+</div></section>
+
+<section class="band sec" id="mapSec"><div class="wrap">
+  <h2>地圖：怎麼走過去</h2>
+  <p class="sub" id="mapSub">推薦出來之後，這裡會畫出走過去的路線。點地圖上的店也可以看怎麼去。</p>
+  <div class="mapbox"><div id="map" role="application" aria-label="店家地圖：拖曳小人可以改變出發位置"></div>
+            <div class="mapbtns"><button type="button" id="locBtn">📍 我的位置</button><button type="button" class="lmkBtn" data-lmk="0">🏫 從正門</button><button type="button" class="lmkBtn" data-lmk="1">🍟 從麥側</button></div>
+            <p class="maphint" id="mapHint">點店家看路線 · 拖曳小人換出發點</p></div>
+  <div class="transit" id="mapTransit" hidden></div>
 </div></section>
 
 <section class="band sec" id="menu" style="background:var(--chip)"><div class="wrap">
@@ -697,7 +710,7 @@ window.fetch=async(url,o={})=>{const u=String(url);const J=(b,s=200)=>new Respon
 // 問卷值與 Python、Excel 使用同一組代碼
 const $=id=>document.getElementById(id);
 const BASES={tea:'純茶',milk:'奶類',juice:'果汁／果茶',coffee:'咖啡',chew:'咀嚼系',ice:'冰沙',yakult:'多多',coco:'可可',macha:'抹茶',foam:'奶蓋',grain:'穀物',soy:'豆乳',vinegar:'果醋',energy:'能量飲',other:'其他'};
-const Q={flavor:Object.entries(BASES), caffeine:[['any','皆可'],['0','無咖啡因'],['1','含咖啡因']], lactose:[['any','沒有限制'],['0','避免乳糖']], sugar_option:[['any','皆可'],['0','無糖'],['30','微糖'],['50','半糖'],['70','少糖'],['100','全糖']], temperature:[['any','皆可'],['cold','冷飲'],['hot','熱飲']], bridge:[['any','皆可'],['0','橋內'],['1','橋外']],
+const Q={flavor:Object.entries(BASES), caffeine:[['any','皆可'],['0','無咖啡因'],['1','含咖啡因']], lactose:[['any','沒有限制'],['0','避免乳糖']], sugar_option:[['any','皆可'],['0','無糖'],['30','微糖'],['50','半糖'],['70','少糖'],['100','全糖']], temperature:[['any','皆可'],['cold','冷飲'],['hot','熱飲']],
   zodiac:[...['牡羊座','金牛座','雙子座','巨蟹座','獅子座','處女座','天秤座','天蠍座','射手座','摩羯座','水瓶座','雙魚座'].map(z=>[z,z])],
  color:[['red','紅'],['pink','粉紅'],['orange','橘'],['yellow','黃'],['green','綠'],['blue','藍'],['purple','紫'],['brown','咖啡'],['white','白'],['black','黑']]};
 const COLOR_HEX={red:'#e0473c',pink:'#ff8fb8',orange:'#ff9a3d',yellow:'#ffd23f',green:'#5cc46a',blue:'#4c9dff',purple:'#a77bff',brown:'#9a6438',white:'#ffffff',black:'#2a1a12'};
@@ -822,7 +835,7 @@ $('goPick').addEventListener('click',()=>recommend());$('randomBtn').addEventLis
 document.body.classList.add('locked');
 function closeIntro(target){$('intro').classList.add('out');$('who').classList.add('out');document.body.classList.remove('locked');$(target).scrollIntoView({behavior:'smooth'});}
 function showWho(){$('intro').classList.add('out');const w=$('who');w.classList.remove('out','on');void w.offsetWidth;w.classList.add('on');setTimeout(()=>w.querySelector('.choice').focus({preventScroll:true}),400)}
-$('goBtn').addEventListener('click',showWho);$('who').addEventListener('click',e=>{const c=e.target.closest('[data-who]');if(c){st.who=c.dataset.who;changed();closeIntro('pick')}});$('whoBack').addEventListener('click',()=>{$('who').classList.add('out');$('intro').classList.remove('out')});$('skipBtn').addEventListener('click',()=>closeIntro('menu'));
+$('goBtn').addEventListener('click',showWho);$('who').addEventListener('click',e=>{const c=e.target.closest('[data-who]');if(c){st.who=c.dataset.who;changed();closeIntro('pick')}});$('whoBack').addEventListener('click',()=>{$('who').classList.add('out');$('intro').classList.remove('out')});$('skipBtn').addEventListener('click',()=>closeIntro('menu'));$('toMap').addEventListener('click',()=>$('mapSec').scrollIntoView({behavior:'smooth'}));
 if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);if(e.target.classList.contains('sect'))setSect(e.target,true);else setAcc(e.target,true)}}),{rootMargin:'0px 0px -12% 0px'});document.querySelectorAll('#quiz .sect:not(#secYou),#secTaste .acc').forEach(el=>io.observe(el))}else{document.querySelectorAll('#quiz .sect:not(#secYou)').forEach(el=>setSect(el,true));document.querySelectorAll('#secTaste .acc').forEach(el=>setAcc(el,true))}
 // ===== 走路距離與地圖 =====
 // 店家座標來自後端 /api/shops（shops.py）。沒開定位時從政大正門出發，小人可以拖曳換出發點。
@@ -836,7 +849,7 @@ function hav(a,b){const R=6371000,r=Math.PI/180,dp=(b.lat-a.lat)*r,dl=(b.lng-a.l
 const estMin=s=>Math.max(1,Math.round(hav(here,s)*DETOUR/WALK_M));
 const minOf=name=>routeMin&&routeMin[name]!=null?routeMin[name]:estMin(SHOPS[name]);
 const inReach=name=>st.walk_max==='any'||minOf(name)<=st.walk_max;
-function renderWalkUI(){syncBridgeView();
+function renderWalkUI(){
   const v=st.walk_max,el=$('walk');if(!el)return;el.value=v==='any'?31:v;el.style.setProperty('--v',((el.value-2)/29*100)+'%');
   $('walkOut').textContent=v==='any'?'不限':`${v} 分鐘內`;
   $('walkSum').textContent=(v==='any'?'走多遠都可以':`走 ${v} 分鐘內`)+' · 從'+here.name;
@@ -873,21 +886,21 @@ function moveHere(lat,lng,name){here={lat,lng,name};routeMin=null;computeRoutes(
 $('walk').addEventListener('input',e=>{const v=Number(e.target.value);st.walk_max=v>=31?'any':v;changed()});
 // 地標：正門、麥側（麥當勞對面）——地圖上標出來，按按鈕或點地標就從那裡出發
 let LMK=[{name:'政大正門',note:'',icon:'🏫',lat:24.98742,lng:121.57592},{name:'麥側',note:'麥當勞對面的側門',icon:'🍟',lat:24.98770,lng:121.57485}];
-function startAt(i){const l=LMK[i];if(!l)return;moveHere(l.lat,l.lng,l.name);if(mapMode==='leaflet')lmap.panTo([l.lat,l.lng]);else if(mapMode==='svg'){VIEW={...VIEW,cx:l.lng,cy:l.lat,moved:true};$('mBase').innerHTML='';drawPins()}}
+function startAt(i){const l=LMK[i];if(!l)return;moveHere(l.lat,l.lng,l.name);
+  // 按「從正門／從麥側」：以那個地標為中心，放大到街道等級（看得到指南路那排店）
+  if(mapMode==='leaflet')lmap.setView([l.lat,l.lng],$('map').clientWidth<500?17.5:18);else if(mapMode==='svg'){const m=$('map');VIEW={...VIEW,cx:l.lng,cy:l.lat,mpp:m.clientWidth<520?1.8:2.2,moved:true};$('mBase').innerHTML='';drawPins()}}
 document.querySelectorAll('.lmkBtn').forEach(b=>b.addEventListener('click',()=>startAt(+b.dataset.lmk)));
 const lmkHTML=(l,i)=>`<div class="lmk${here.name===l.name?' on':''}" data-lmk="${i}" title="${esc(l.note||l.name)}（點一下從這裡出發）"><i>${l.icon}</i><b>${esc(l.name)}</b></div>`;
-// 定位：按「我的位置」，或在問卷選「橋外」時自動用你現在的位置當出發點（拿不到就維持政大正門）
-let locating=false,autoLocTried=false;
-function locateMe(auto){const note=t=>{setTimeout(()=>{$('walkNote').textContent=t},0)};
-  if(!navigator.geolocation){note(auto?'這個瀏覽器不能定位，先從政大正門算，也可以拖曳小人。':'這個瀏覽器不能定位，可以直接拖曳地圖上的小人。');return}
-  if(locating)return;locating=true;$('walkNote').textContent=auto?'你選了橋外，正在用你現在的位置當出發點…':'正在取得你的位置…';
+// 定位：按「我的位置」，用你現在的位置當出發點（拿不到就維持政大正門）
+let locating=false;
+function locateMe(){const note=t=>{setTimeout(()=>{$('walkNote').textContent=t},0)};
+  if(!navigator.geolocation){note('這個瀏覽器不能定位，可以直接拖曳地圖上的小人。');return}
+  if(locating)return;locating=true;$('walkNote').textContent='正在取得你的位置…';
   navigator.geolocation.getCurrentPosition(p=>{locating=false;const {latitude:lat,longitude:lng}=p.coords;
       if(hav({lat,lng},ORIGIN)>8000){note('你現在離政大超過 8 公里，先用政大正門當出發點，也可以拖曳小人。');return}
       moveHere(lat,lng,'你的位置');centerMap()},
-    ()=>{locating=false;note(auto?'沒辦法取得你的位置（可能沒有允許定位），先從政大正門算，也可以拖曳小人。':'沒辦法取得位置（可能沒有允許定位），可以直接拖曳地圖上的小人。')},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
-$('locBtn').addEventListener('click',()=>locateMe(false));
-// 選橋外時，地圖打開就自動定位（只自動問一次，之後可以按「我的位置」）
-function autoLocateForBridge(){if(String(st.bridge)!=='1'||here.name==='你的位置'||autoLocTried||!$('secWalk').classList.contains('open'))return;autoLocTried=true;locateMe(true)}
+    ()=>{locating=false;note('沒辦法取得位置（可能沒有允許定位），可以直接拖曳地圖上的小人。')},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})}
+$('locBtn').addEventListener('click',()=>locateMe());
 // 有網路時查真實走路路線；查不到就維持估計值
 function computeRoutes(){const seq=++routeSeq,names=Object.keys(SHOPS);if(mapMode!=='leaflet'||!names.length){renderWalkUI();return}
   const door=n=>{const d=SHOPS[n].door;return d?{lat:d[0],lng:d[1]}:SHOPS[n]};const pts=[here,...names.map(door)].map(p=>(+p.lng).toFixed(6)+','+(+p.lat).toFixed(6)).join(';');
@@ -917,12 +930,8 @@ function leafletMap(){
 }
 function centerMap(){if(mapMode==='svg'){const m=$('map');VIEW={...homeView(m.clientWidth,m.clientHeight),W:m.clientWidth,H:m.clientHeight};$('mBase').innerHTML='';drawPins();return}
   if(mapMode!=='leaflet'||!lmap)return;
-  // 選「橋外」：地圖以橋外那幾家店為主；選「橋內」、「都可以」或沒選：原本的政大正門、指南路畫面
-  if(String(st.bridge)==='1'){const pts=Object.values(SHOPS).filter(b=>String(b.bridge)==='1').map(b=>[b.lat,b.lng]);if(here.name==='你的位置')pts.push([here.lat,here.lng]);if(pts.length){lmap.fitBounds(pts,{padding:[70,50],maxZoom:17.5});return}}
   lmap.setView([24.98783,121.57530],$('map').clientWidth<500?17.5:18);
 }
-// 橋內／橋外的選擇一改，地圖就換到對應的區域
-let lastBridge=null;function syncBridgeView(){const b=String(st.bridge);if(b===lastBridge)return;const first=lastBridge===null;lastBridge=b;if(b!=='1')autoLocTried=false;if(!first&&mapMode)centerMap();setTimeout(autoLocateForBridge,0)}
 // 示意地圖（拿不到真實地圖時）：一樣用真實座標擺位置，只是沒有街道底圖
 // ===== 示意地圖（拿不到真實地圖時，例如預覽版）=====
 // 河、校園、山和主要道路的形狀是照 Google 地圖描的，店家和小人都用真實座標擺，所以位置和距離都對得上。
@@ -931,7 +940,7 @@ const KLAT=111320,KLNG=111320*Math.cos(24.985*Math.PI/180);
 let PJ={cx:121.568,cy:24.985,mpp:6,W:600,H:360};
 // 地圖以政大正門為中心；預設縮放到剛好看得到所有店家，可以拖曳地圖平移、按＋－縮放
 let VIEW=null;
-function homeView(W,H){if(String(st.bridge)==='1'){const B=[...Object.values(SHOPS).filter(b=>String(b.bridge)==='1'),...(here.name==='你的位置'?[here]:[])];if(B.length){const la=B.map(b=>b.lat),lo=B.map(b=>b.lng),n=Math.max(...la),s0=Math.min(...la),e=Math.max(...lo),w=Math.min(...lo);return{cx:(e+w)/2,cy:(n+s0)/2,mpp:Math.max((e-w)*KLNG/Math.max(80,W-200),(n-s0)*KLAT/Math.max(80,H-170),1.2)}}}let mpp=1.5;const cap=W<520?1.8:2.2;Object.values(SHOPS).forEach(p=>{mpp=Math.max(mpp,Math.abs(p.lng-ORIGIN.lng)*KLNG/Math.max(60,W/2-56),Math.abs(p.lat-ORIGIN.lat)*KLAT/Math.max(60,H/2-64))});return{cx:ORIGIN.lng,cy:ORIGIN.lat,mpp:Math.min(mpp,cap)}}
+function homeView(W,H){let mpp=1.5;const cap=W<520?1.8:2.2;Object.values(SHOPS).forEach(p=>{mpp=Math.max(mpp,Math.abs(p.lng-ORIGIN.lng)*KLNG/Math.max(60,W/2-56),Math.abs(p.lat-ORIGIN.lat)*KLAT/Math.max(60,H/2-64))});return{cx:ORIGIN.lng,cy:ORIGIN.lat,mpp:Math.min(mpp,cap)}}
 function fitProj(){const m=$('map'),W=m.clientWidth||600,H=m.clientHeight||360;if(!VIEW||VIEW.W!==W||VIEW.H!==H)VIEW={...(VIEW&&VIEW.moved?VIEW:homeView(W,H)),W,H};PJ={W,H,mpp:VIEW.mpp,cx:VIEW.cx,cy:VIEW.cy}}
 function setView(v){VIEW={...VIEW,...v,moved:true};$('mBase').innerHTML='';drawPins()}
 const px=p=>({x:PJ.W/2+(p.lng-PJ.cx)*KLNG/PJ.mpp,y:PJ.H/2-(p.lat-PJ.cy)*KLAT/PJ.mpp});
@@ -961,6 +970,7 @@ function svgMap(){
   new ResizeObserver(()=>{if(mapMode==='svg')drawPins()}).observe(m);
 }
 let selShop=null;
+
 let listOpen=false;function pickShop(n){selShop=selShop===n?null:n;listOpen=!!selShop;drawPins();renderTransit($('mapTransit'),selShop)}
 function drawBase(){
   const R=(k,w,c)=>`<path d="${pathOf(GEO[k])}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -1017,8 +1027,8 @@ let routeKey='';function drawRealRoute(t){const k=[here.lat,here.lng,t.lat,t.lng
   if(routeCache[k]){lineEl.setLatLngs(routeCache[k]).setStyle({dashArray:null});routeTagAt(k,t);return}if(routeCache[k]===false)return;routeCache[k]=false;
   const dr=t.door?{lat:t.door[0],lng:t.door[1]}:t;fetch(`${ROUTER}/route/v1/foot/${here.lng},${here.lat};${dr.lng},${dr.lat}?overview=full&geometries=geojson`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).then(j=>{const c=j.routes&&j.routes[0]&&j.routes[0].geometry.coordinates;if(!c)return;routeCache[k]=[[here.lat,here.lng],...c.map(([x,y])=>[y,x]),[t.lat,t.lng]];routeInfo[k]={min:Math.max(1,Math.round(j.routes[0].duration/60)),m:Math.round(j.routes[0].distance)};if(routeKey===k&&lineEl.setLatLngs){lineEl.setLatLngs(routeCache[k]).setStyle({dashArray:null});routeTagAt(k,t)}}).catch(()=>{delete routeCache[k]})}
 // 打開「要走多遠？」的地圖，把走過去的路線整條顯示出來
-let wantFit=false;function showRoute(n){const sec=$('secWalk');if(!sec.classList.contains('open'))sec.querySelector('.sect-h').click();selShop=n;listOpen=false;wantFit=true;
-  setTimeout(()=>{if(lmap)lmap.invalidateSize();drawPins();fitRoute();$('map').scrollIntoView({behavior:'smooth',block:'center'})},420)}
+let wantFit=false;function showRoute(n){selShop=n;listOpen=false;wantFit=true;$('mapSec').scrollIntoView({behavior:'smooth'});
+  setTimeout(()=>{if(lmap)lmap.invalidateSize();drawPins();fitRoute()},420)}
 function fitRoute(){const t=SHOPS[selShop||topKey()];if(!t)return;if(mapMode==='leaflet'){const k=[here.lat,here.lng,t.lat,t.lng].join(),pts=routeCache[k]||[[here.lat,here.lng],[t.lat,t.lng]];lmap.fitBounds(pts,{padding:[70,50],maxZoom:18})}
   else if(mapMode==='svg'){const W=PJ.W,H=PJ.H,d=Math.max(Math.abs(t.lng-here.lng)*KLNG/(W-120),Math.abs(t.lat-here.lat)*KLAT/(H-190),1.2);VIEW={...VIEW,cx:(t.lng+here.lng)/2,cy:(t.lat+here.lat)/2+20*d/KLAT,mpp:d,moved:true};$('mBase').innerHTML='';drawPins()}}
 
@@ -1061,7 +1071,7 @@ function renderWalkLine(){const el=$('topWalk'),tk=topKey();if(!tk){el.hidden=tr
   const dir=`https://www.google.com/maps/dir/?api=1&origin=${here.lat},${here.lng}&destination=${encodeURIComponent(s.branch+' '+s.address)}&travelmode=walking`;
   el.innerHTML=`📍 ${esc(s.branch)} · 從${esc(here.name)}走路約 ${esc(minOf(tk))} 分鐘<br><button type="button" class="routeBtn">🗺️ 在地圖上看走路路線</button><a href="${dir}" target="_blank" rel="noopener">Google 導航 ↗</a>`;el.querySelector('.routeBtn').onclick=()=>showRoute(tk);el.hidden=false;renderTransit($('topTransit'),tk);drawPins()}
 // 區塊展開時地圖才有尺寸，要通知 Leaflet 重新量大小
-new MutationObserver(()=>{if($('secWalk').classList.contains('open'))setTimeout(()=>{autoLocateForBridge();if(lmap){lmap.invalidateSize();centerMap()}drawPins()},380)}).observe($('secWalk'),{attributes:true,attributeFilter:['class']});
+new ResizeObserver(()=>{if(lmap)lmap.invalidateSize()}).observe($('map'));
 
 renderChips();renderMenu();renderFavs();loadDrinks();initMap();
 </script>
